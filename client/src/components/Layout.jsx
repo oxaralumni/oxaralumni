@@ -1,15 +1,22 @@
 import React, { useState, useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Menu, X, LogOut, User } from 'lucide-react'
+import { 
+  Menu as MenuIcon, X, LogOut, User, Shield
+} from 'lucide-react'
 import { supabase } from '../supabaseClient'
+import Preloader from './Preloader'
+import InteractiveStarfield from './InteractiveStarfield'
 
 export default function Layout({ children }) {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [user, setUser] = useState(null)
   const [profile, setProfile] = useState(null)
+  
   const location = useLocation()
   const navigate = useNavigate()
+  const isHomePage = location.pathname === '/'
 
+  // Track user session
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null)
@@ -24,270 +31,235 @@ export default function Layout({ children }) {
 
   useEffect(() => {
     if (user) {
-      supabase.from('profiles').select('*').eq('id', user.id).single().then(({ data }) => {
-        setProfile(data)
+      supabase.from('profiles').select('*').eq('id', user.id).single().then(async ({ data }) => {
+        if (!data && user.user_metadata && Object.keys(user.user_metadata).length > 0) {
+          const meta = user.user_metadata
+          const restored = {
+            id: user.id,
+            email: user.email,
+            first_name: meta.first_name || '',
+            last_name: meta.last_name || '',
+            full_name: meta.full_name || `${meta.first_name || ''} ${meta.last_name || ''}`.trim() || user.email,
+            batch: meta.batch || null,
+            stream: meta.stream || null,
+            highest_education: meta.highest_education || 'High School',
+            approved: Boolean(meta.approved)
+          }
+          await supabase.from('profiles').upsert(restored, { onConflict: 'id' })
+          setProfile(restored)
+        } else {
+          setProfile(data)
+        }
       })
     } else {
       setProfile(null)
     }
   }, [user])
 
+  // Close mobile menu on route change
+  useEffect(() => {
+    setIsMobileMenuOpen(false)
+  }, [location.pathname])
+
   const handleLogout = async () => {
     await supabase.auth.signOut()
     navigate('/')
   }
 
-  const isJoinPage = location.pathname.startsWith('/join')
-  
+  // Complete menu links
   const navLinks = [
-    { name: 'Home', path: '/' },
-    { name: 'About', path: '/about' },
-    { name: 'Council', path: '/council' },
-    { name: 'Batch Coordinators', path: '/coordinators' },
-    { name: 'Distinguished Alumni', path: '/distinguished' },
-    { name: 'Scholarships', path: '/scholarships' },
-    { name: 'Gallery', path: '/gallery' },
-    { name: 'Careers & Jobs', path: '/careers' },
-    { name: 'Business Directory', path: '/business-directory' },
-    { name: 'Events', path: '/events' },
-    { name: 'News', path: '/news' },
+    { name: 'HOME', path: '/' },
+    { name: 'ABOUT', path: '/about' },
+    { name: 'DIRECTORY', path: '/directory' },
+    { name: 'COUNCIL', path: '/council' },
+    { name: 'COORDINATORS', path: '/coordinators' },
+    { name: 'EVENTS', path: '/events' },
+    { name: 'STORIES', path: '/news' },
+    { name: 'MEMORIES', path: '/gallery' },
+    { name: 'SCHOLARSHIPS', path: '/scholarships' },
+    { name: 'CAREERS', path: '/careers' },
   ]
 
-  // If user is authenticated, we show "Social Feed"
   if (user) {
-    navLinks.push({ name: 'Social Feed', path: '/feed' })
+    navLinks.push({ name: 'SOCIAL FEED', path: '/feed' })
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f9f9fd] text-[#1a1c1f]">
-      {/* Sticky Header */}
-      <header className="sticky top-0 z-50 bg-white border-b border-[#E0E0E0] shadow-sm">
-      <div className="flex items-center h-16 w-full px-6">
+    <div className="min-h-screen flex flex-col bg-[#07131D] text-[#F5F0E7] overflow-x-hidden relative">
+      <Preloader />
+      {!isHomePage && <InteractiveStarfield />}
 
-  {/* OXAR Logo - Far Left */}
-  <div className="flex items-center">
-    <Link to="/" className="flex-shrink-0 flex items-center">
-      <span className="font-title font-extrabold text-3xl text-primary tracking-tight">
-        OXAR
-      </span>
-    </Link>
-  </div>
+      {/* Persistent Full Header (Sticky across all scroll positions) */}
+      <header className="sticky top-0 z-50 px-3 sm:px-6 pt-3 pb-2 w-full flex justify-center pointer-events-auto">
+        <div className="w-full max-w-7xl mx-auto flex items-center justify-between h-14 sm:h-16 px-4 sm:px-6 bg-[#07131D]/85 backdrop-blur-2xl border border-white/20 rounded-2xl shadow-[0_8px_32px_0_rgba(0,0,0,0.5)] bg-gradient-to-r from-white/[0.1] via-white/[0.04] to-white/[0.1]">
 
-  {/* Desktop Navigation */}
-  <nav className="hidden lg:flex ml-auto items-center space-x-2 mr-8">
-    {navLinks.map((link) => (
-      <Link
-        key={link.name}
-        to={link.path}
-        className={`inline-flex items-center px-2 py-2 text-sm font-semibold font-body border-b-2 transition-all duration-200 ${
-          location.pathname === link.path
-            ? 'border-primary text-primary'
-            : 'border-transparent text-gray-500 hover:text-primary hover:border-gray-300'
-        }`}
-      >
-        {link.name}
-      </Link>
-    ))}
-  </nav>
-
-  {/* Login / Join - Far Right */}
-  <div className="hidden lg:flex items-center">
-    {user ? (
-      <div className="flex items-center space-x-4">
-        {profile?.is_admin && (
-          <Link
-            to="/admin"
-            className="text-sm font-medium text-secondary hover:text-secondary-dark"
-          >
-            Admin Panel
+          {/* OXAR Wordmark */}
+          <Link to="/" className="flex items-center group pr-3 sm:pr-5 border-r border-white/15 shrink-0">
+            <span className="font-editorial text-2xl sm:text-3xl font-bold tracking-tight text-[#F5F0E7] group-hover:text-[#C9A35B] group-hover:scale-105 transition-all duration-200 inline-block">
+              OXAR
+            </span>
           </Link>
-        )}
 
-        <Link
-          to="/profile"
-          className="flex items-center space-x-2 text-gray-600 hover:text-primary"
-        >
-          <User className="h-5 w-5" />
-          <span className="text-sm font-medium">
-            {profile?.full_name || 'My Profile'}
-          </span>
-        </Link>
+          {/* Desktop Full Menu Links */}
+          <nav className="hidden xl:flex items-center space-x-2 2xl:space-x-4 overflow-x-auto no-scrollbar py-1">
+            {navLinks.map((link) => {
+              const isActive = location.pathname === link.path
+              return (
+                <Link
+                  key={link.name}
+                  to={link.path}
+                  className={`font-ui text-[11px] uppercase tracking-[0.12em] transition-all duration-200 px-2 py-1 inline-block hover:scale-105 origin-center whitespace-nowrap ${
+                    isActive
+                      ? 'text-[#C9A35B] font-semibold border-b-2 border-[#C9A35B]'
+                      : 'text-[#F5F0E7]/80 hover:text-[#F5F0E7]'
+                  }`}
+                >
+                  {link.name}
+                </Link>
+              )
+            })}
+          </nav>
 
-        <button
-          onClick={handleLogout}
-          className="flex items-center space-x-1 text-sm font-medium text-red-600 hover:text-red-800"
-        >
-          <LogOut className="h-4 w-4" />
-          <span>Logout</span>
-        </button>
-      </div>
-    ) : (
-      <>
-        {isJoinPage ? (
-          <Link
-            to="/login"
-            className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-md text-white bg-primary hover:bg-primary-dark shadow-sm transition-all duration-250"
-          >
-            Login
-          </Link>
-        ) : (
-          <div className="flex items-center space-x-3">
-            <Link
-              to="/login"
-              className="text-sm font-medium text-gray-500 hover:text-primary"
-            >
-              Login
-            </Link>
+          {/* Desktop Action Buttons */}
+          <div className="hidden xl:flex items-center space-x-3 pl-3 border-l border-white/15 shrink-0">
+            {user ? (
+              <div className="flex items-center space-x-3">
+                {profile?.is_admin && (
+                  <Link
+                    to="/admin"
+                    className="font-ui text-[11px] uppercase tracking-wider text-[#C9A35B] hover:text-[#E2C98D] hover:scale-105 transition-all inline-block whitespace-nowrap"
+                  >
+                    Admin
+                  </Link>
+                )}
 
-            <Link
-              to="/join"
-              className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-md text-white bg-primary hover:bg-primary-dark shadow-sm transition-all duration-250"
-            >
-              Join
-            </Link>
+                <Link
+                  to="/profile"
+                  className="flex items-center space-x-1.5 text-[11px] font-ui text-[#F5F0E7]/80 hover:text-[#C9A35B] hover:scale-105 transition-all inline-block whitespace-nowrap"
+                >
+                  <User className="h-3.5 w-3.5 text-[#C9A35B]" />
+                  <span>{profile?.full_name?.split(' ')[0] || 'Profile'}</span>
+                </Link>
+
+                <button
+                  onClick={handleLogout}
+                  className="flex items-center space-x-1 text-[11px] font-ui text-red-400 hover:text-red-300 hover:scale-105 transition-all inline-block whitespace-nowrap"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>Logout</span>
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center space-x-3">
+                <Link
+                  to="/login"
+                  className="font-ui text-[11px] font-medium uppercase tracking-[0.16em] text-[#F5F0E7]/80 hover:text-[#C9A35B] hover:scale-105 transition-all inline-block px-2 py-1 whitespace-nowrap"
+                >
+                  LOGIN
+                </Link>
+
+                <Link
+                  to="/join"
+                  className="inline-flex items-center justify-center px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#07131D] bg-[#C9A35B] hover:bg-[#E2C98D] hover:scale-105 rounded-xl transition-all shadow-md shadow-[#C9A35B]/20 whitespace-nowrap"
+                >
+                  JOIN
+                </Link>
+              </div>
+            )}
           </div>
-        )}
-      </>
-    )}
-  </div>
 
-  {/* Mobile Hamburger */}
-  <div className="flex items-center lg:hidden ml-auto">
-    <button
-      onClick={() => setIsOpen(!isOpen)}
-      className="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-primary hover:bg-gray-100 focus:outline-none"
-    >
-      {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-    </button>
-  </div>
-
-</div>
-
-        {/* Mobile Navigation Drawer */}
-        {isOpen && (
-          <div className="lg:hidden border-t border-[#E0E0E0] bg-white px-2 pt-2 pb-3 space-y-1">
-            {navLinks.map((link) => (
+          {/* Mobile / Small Screens: Quick Actions & Hamburger */}
+          <div className="flex xl:hidden items-center space-x-2 sm:space-x-3">
+            {!user ? (
+              <>
+                <Link
+                  to="/login"
+                  className="font-ui text-[11px] font-medium uppercase tracking-wider text-[#F5F0E7]/80 hover:text-[#C9A35B] px-2 py-1"
+                >
+                  LOGIN
+                </Link>
+                <Link
+                  to="/join"
+                  className="inline-flex items-center justify-center px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#07131D] bg-[#C9A35B] hover:bg-[#E2C98D] rounded-lg shadow-sm"
+                >
+                  JOIN
+                </Link>
+              </>
+            ) : (
               <Link
-                key={link.name}
-                to={link.path}
-                onClick={() => setIsOpen(false)}
-                className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-primary hover:bg-gray-50"
+                to="/profile"
+                className="p-1.5 rounded-lg bg-white/10 text-[#C9A35B]"
               >
-                {link.name}
+                <User className="h-4 w-4" />
               </Link>
-            ))}
-            <div className="pt-4 pb-2 border-t border-gray-200">
-              {user ? (
-                <div className="space-y-1">
-                  {profile?.is_admin && (
-                    <Link
-                      to="/admin"
-                      onClick={() => setIsOpen(false)}
-                      className="block px-3 py-2 rounded-md text-base font-medium text-secondary"
-                    >
-                      Admin Panel
-                    </Link>
-                  )}
+            )}
+
+            <button
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+              className="p-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/20 text-[#F5F0E7] transition-all"
+              aria-label="Toggle Navigation Menu"
+            >
+              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <MenuIcon className="w-5 h-5" />}
+            </button>
+          </div>
+
+        </div>
+
+        {/* Mobile Navigation Drawer / Dropdown */}
+        {isMobileMenuOpen && (
+          <div className="xl:hidden absolute top-full left-3 right-3 sm:left-6 sm:right-6 mt-2 p-4 rounded-2xl bg-[#091522]/95 backdrop-blur-3xl border border-[#C9A35B]/30 shadow-[0_25px_60px_rgba(0,0,0,0.9)] flex flex-col gap-2 z-50">
+            <div className="flex flex-col space-y-1 max-h-[60vh] overflow-y-auto">
+              {navLinks.map((link) => {
+                const isActive = location.pathname === link.path
+                return (
                   <Link
-                    to="/profile"
-                    onClick={() => setIsOpen(false)}
-                    className="block px-3 py-2 rounded-md text-base font-medium text-gray-700"
+                    key={link.name}
+                    to={link.path}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className={`px-3 py-2 rounded-xl text-xs font-semibold uppercase tracking-[0.14em] transition-all ${
+                      isActive
+                        ? 'bg-[#C9A35B]/20 text-[#C9A35B] border-l-2 border-[#C9A35B]'
+                        : 'text-[#F5F0E7]/80 hover:text-white hover:bg-white/[0.06]'
+                    }`}
                   >
-                    My Profile ({profile?.full_name})
+                    {link.name}
                   </Link>
-                  <button
-                    onClick={() => {
-                      setIsOpen(false);
-                      handleLogout();
-                    }}
-                    className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-red-600"
-                  >
-                    Logout
-                  </button>
-                </div>
-              ) : (
-                <div className="px-3 flex space-x-4">
-                  <Link
-                    to="/login"
-                    onClick={() => setIsOpen(false)}
-                    className="w-1/2 text-center py-2 text-base font-medium text-gray-500 hover:text-primary"
-                  >
-                    Login
-                  </Link>
-                  <Link
-                    to="/join"
-                    onClick={() => setIsOpen(false)}
-                    className="w-1/2 text-center py-2 border border-transparent rounded-md text-white bg-primary hover:bg-primary-dark"
-                  >
-                    Join
-                  </Link>
-                </div>
-              )}
+                )
+              })}
             </div>
+
+            {user && (
+              <div className="pt-3 border-t border-white/10 flex flex-col gap-2">
+                {profile?.is_admin && (
+                  <Link
+                    to="/admin"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#C9A35B]/10 border border-[#C9A35B]/30 text-[#C9A35B] text-xs uppercase tracking-widest"
+                  >
+                    <Shield className="w-4 h-4" />
+                    <span>Admin Panel</span>
+                  </Link>
+                )}
+                <button
+                  onClick={() => {
+                    setIsMobileMenuOpen(false)
+                    handleLogout()
+                  }}
+                  className="flex items-center gap-2 px-3 py-2 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs uppercase tracking-widest text-left"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Logout</span>
+                </button>
+              </div>
+            )}
           </div>
         )}
       </header>
 
       {/* Main Content */}
-      <main className="flex-grow">
+      <main className="flex-grow relative z-10">
         {children}
       </main>
-
-      {/* Footer */}
-      <footer className="w-full bg-primary text-white py-12 mt-auto border-t border-primary-dark">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-8">
-          {/* Col 1 */}
-          <div className="space-y-4">
-            <span className="font-heading font-extrabold text-xl">OXAR Alumni</span>
-            <p className="text-red-100/80 text-xs leading-relaxed max-w-sm">
-              Connecting Xavier's graduates to build a stronger community and support the next generation of leaders.
-            </p>
-            <div className="flex space-x-4">
-              <a href="https://www.linkedin.com/school/st-xavier-s-school-rohini/?viewAsMember=true" className="text-red-100 hover:text-white transition-colors">
-                <span className="text-xs font-semibold">LinkedIn</span>
-              </a>
-              <a href="#" className="text-red-100 hover:text-white transition-colors">
-                <span className="text-xs font-semibold">Facebook</span>
-              </a>
-              <a href="#" className="text-red-100 hover:text-white transition-colors">
-                <span className="text-xs font-semibold">Contact</span>
-              </a>
-            </div>
-          </div>
-
-          {/* Col 2 */}
-          <div className="flex flex-col space-y-3">
-            <h4 className="font-heading font-bold text-sm">Quick Links</h4>
-            <a href="#" className="text-red-100/80 hover:text-white text-xs transition-colors">Privacy Policy</a>
-            <a href="#" className="text-red-100/80 hover:text-white text-xs transition-colors">Terms of Service</a>
-            <Link to="/faq" className="text-red-100/80 hover:text-white text-xs transition-colors">Contact Us</Link>
-            <a href="https://xaviersrohini.edu.in" target="_blank" rel="noopener noreferrer" className="text-red-100/80 hover:text-white text-xs transition-colors">School Website</a>
-          </div>
-
-          {/* Col 3 */}
-          <div className="space-y-4">
-            <h4 className="font-heading font-bold text-sm">Newsletter</h4>
-            <p className="text-red-100/80 text-xs">Stay updated with the latest alumni news and events.</p>
-            <form onSubmit={(e) => { e.preventDefault(); alert('Subscribed!'); }} className="flex">
-              <input
-                type="email"
-                placeholder="Email address"
-                required
-                className="bg-white/10 border border-white/20 text-white rounded-l-md px-3 py-2 text-xs focus:ring-1 focus:ring-white focus:outline-none w-full placeholder:text-white/40"
-              />
-              <button
-                type="submit"
-                className="bg-secondary text-white hover:bg-secondary-dark px-4 py-2 rounded-r-md text-xs font-bold transition-colors"
-              >
-                Submit
-              </button>
-            </form>
-          </div>
-        </div>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 pt-6 border-t border-white/10 text-center">
-          <p className="text-red-100/60 text-xs">&copy; {new Date().getFullYear()} Xavier's Senior Secondary School, Rohini. All rights reserved.</p>
-        </div>
-      </footer>
     </div>
   )
 }

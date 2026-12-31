@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { User, Phone } from 'lucide-react'
+import { User, Phone, Mail, Linkedin } from 'lucide-react'
 import { supabase } from '../supabaseClient'
 
 const INITIAL_COUNCIL = [
@@ -20,9 +20,29 @@ export default function Council() {
     supabase.from('council_members')
       .select('*')
       .order('serial_number', { ascending: true })
-      .then(({ data, error }) => {
+      .then(async ({ data, error }) => {
         if (!error && data && data.length > 0) {
-          setMembers(data)
+          // Deduplicate by serial_number — keep only the first occurrence of each serial number
+          // This guards against duplicate DB rows from multiple seed runs
+          const seen = new Set()
+          const unique = data.filter(m => {
+            const key = m.serial_number ?? m.name
+            if (seen.has(key)) return false
+            seen.add(key)
+            return true
+          })
+          setMembers(unique)
+        } else if (!error && (!data || data.length === 0)) {
+          // Auto-seed hardcoded static council members into Supabase council_members table
+          const { data: seeded, error: seedErr } = await supabase
+            .from('council_members')
+            .insert(INITIAL_COUNCIL)
+            .select()
+          if (!seedErr && seeded && seeded.length > 0) {
+            setMembers(seeded)
+          } else {
+            setMembers(INITIAL_COUNCIL)
+          }
         } else {
           setMembers(INITIAL_COUNCIL)
         }
@@ -44,41 +64,80 @@ export default function Council() {
           <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-primary"></div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {members.map((member, index) => (
             <div
               key={member.id || index}
-              className="bg-white border border-[#E0E0E0] rounded-lg p-6 shadow-sm flex flex-col items-center text-center hover:shadow-md transition-shadow"
+              className="bg-white border border-gray-200/80 rounded-2xl p-6 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow"
             >
-              {member.photo_url ? (
-                <img
-                  src={member.photo_url}
-                  alt={member.name}
-                  className="w-24 h-24 rounded-full object-cover border border-gray-200 mb-4"
-                />
-              ) : (
-                <div className="w-24 h-24 rounded-full bg-gray-100 flex items-center justify-center mb-4 border border-gray-200">
-                  <User className="h-10 w-10 text-gray-400" />
+              {/* Top Row: Avatar Left + Name & Batch Pill Right */}
+              <div className="flex items-center space-x-4 mb-5">
+                {member.photo_url ? (
+                  <img
+                    src={member.photo_url}
+                    alt={member.name}
+                    className="w-20 h-20 rounded-full object-cover border border-gray-100 flex-shrink-0 shadow-2xs"
+                  />
+                ) : (
+                  <div className="w-20 h-20 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0 border border-gray-200/60">
+                    <User className="h-9 w-9 text-gray-400" />
+                  </div>
+                )}
+                
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-editorial font-bold text-xl text-gray-900 tracking-tight leading-tight truncate">
+                    {member.name}
+                  </h3>
+                  {member.designation && (
+                    <p className="font-body text-xs font-medium text-gray-500 mt-0.5 truncate">
+                      {member.designation}
+                    </p>
+                  )}
+                  {member.batch && (
+                    <span className="inline-block mt-2 px-3 py-1 bg-gray-100 border border-gray-200/60 text-gray-800 rounded-md font-editorial text-xs font-semibold">
+                      Class of {member.batch.replace(/^Class of\s+/i, '')}
+                    </span>
+                  )}
                 </div>
-              )}
-              <h3 className="font-heading font-bold text-base text-primary mb-1">{member.name}</h3>
-              <p className="font-body text-xs font-semibold text-secondary uppercase tracking-wider mb-2">
-                {member.designation}
-              </p>
-              {member.batch && (
-                <p className="font-body text-xs text-gray-500 mb-1">
-                  Batch: {member.batch}
-                </p>
-              )}
-              {member.phone && member.phone !== 'choose not to display' && (
-                <a
-                  href={`tel:${member.phone.replace(/[^0-9+]/g, '')}`}
-                  className="font-body text-xs text-gray-600 hover:text-primary transition-colors flex items-center mt-1 bg-gray-50 px-3 py-1 rounded-full border border-gray-100"
-                >
-                  <Phone className="h-3 w-3 mr-1.5 text-secondary" />
-                  <span>{member.phone}</span>
-                </a>
-              )}
+              </div>
+
+              {/* Horizontal Divider */}
+              <div className="border-t border-gray-100 my-1 pt-4 space-y-2.5 font-body text-xs text-gray-600">
+                {/* Email (Required / Primary) */}
+                {member.email && (
+                  <a
+                    href={`mailto:${member.email}`}
+                    className="flex items-center space-x-3 text-gray-600 hover:text-primary transition-colors group truncate"
+                  >
+                    <Mail className="h-4 w-4 text-gray-400 group-hover:text-primary flex-shrink-0" />
+                    <span className="truncate">{member.email}</span>
+                  </a>
+                )}
+
+                {/* Phone (Optional) */}
+                {member.phone && member.phone !== 'choose not to display' && (
+                  <a
+                    href={`tel:${member.phone.replace(/[^0-9+]/g, '')}`}
+                    className="flex items-center space-x-3 text-gray-600 hover:text-primary transition-colors group truncate"
+                  >
+                    <Phone className="h-4 w-4 text-gray-400 group-hover:text-primary flex-shrink-0" />
+                    <span className="truncate">{member.phone}</span>
+                  </a>
+                )}
+
+                {/* LinkedIn Profile (Optional) */}
+                {member.linkedin && (
+                  <a
+                    href={member.linkedin.startsWith('http') ? member.linkedin : `https://${member.linkedin}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center space-x-3 text-gray-600 hover:text-primary transition-colors group truncate"
+                  >
+                    <Linkedin className="h-4 w-4 text-gray-400 group-hover:text-primary flex-shrink-0" />
+                    <span className="truncate">LinkedIn Profile</span>
+                  </a>
+                )}
+              </div>
             </div>
           ))}
         </div>

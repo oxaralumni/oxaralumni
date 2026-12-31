@@ -1,40 +1,77 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
-
 @import "tailwindcss";
 
 @theme {
-  /* Brand */
-  --color-primary: #173F5F;
-  --color-primary-dark: #0D2B43;
+  /* Brand Tokens - Luxury Editorial */
+  --color-oxar-midnight: #07131D;
+  --color-oxar-navy: #0D1D2A;
+  --color-oxar-black: #03080D;
+  
+  --color-oxar-ivory: #F5F0E7;
+  --color-oxar-ivory-dark: #EAE3D7;
+  --color-oxar-ivory-light: #FCFAF6;
+  
+  --color-oxar-gold: #C9A35B;
+  --color-oxar-gold-light: #E2C98D;
+  --color-oxar-gold-deep: #8F6A32;
 
-  /* Accent */
-  --color-secondary: #B89A5A;
-  --color-secondary-dark: #92763D;
+  /* Classic aliases */
+  --color-primary: #07131D;
+  --color-primary-dark: #03080D;
+  --color-secondary: #C9A35B;
+  --color-secondary-dark: #8F6A32;
 
-  /* Supporting palette */
-  --color-sky: #6F9FB8;
-  --color-sky-light: #DCEAF0;
-
-  --color-cream: #F7F4EC;
-  --color-ivory: #FCFBF7;
-
-  --color-heading: #172A36;
-  --color-body: #46545D;
-  --color-muted: #78858C;
-
+  --font-serif: "Times New Roman", Times, serif;
+  --font-sans: "Times New Roman", Times, serif;
   --font-heading: "Times New Roman", Times, serif;
   --font-body: "Times New Roman", Times, serif;
-  --font-mono: "JetBrains Mono", monospace;
 }
 
 :root {
   font-family: "Times New Roman", Times, serif;
-  background-color: #FCFBF7;
-  color: #172A36;
+  background-color: #07131D;
+  color: #F5F0E7;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: #FCFBF7;
+  font-family: "Times New Roman", Times, serif;
+  background-color: #07131D;
+  color: #F5F0E7;
+  overflow-x: hidden;
 }
+
+*, ::before, ::after {
+  font-family: "Times New Roman", Times, serif !important;
+}
+
+.font-editorial {
+  font-family: "Times New Roman", Times, serif !important;
+}
+
+.font-ui {
+  font-family: "Times New Roman", Times, serif !important;
+}
+
+input, textarea, select {
+  color: #07131D !important;
+  -webkit-text-fill-color: #07131D !important;
+}
+
+input::placeholder, textarea::placeholder {
+  color: #6B7280 !important;
+  -webkit-text-fill-color: #6B7280 !important;
+  opacity: 1 !important;
+}
+
+/* Fix iOS / Safari / Chrome Autofill and input text styling */
+input:-webkit-autofill,
+input:-webkit-autofill:hover, 
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-text-fill-color: #07131D !important;
+  -webkit-box-shadow: 0 0 0px 1000px #ffffff inset !important;
+  box-shadow: 0 0 0px 1000px #ffffff inset !important;
+}
+
+
