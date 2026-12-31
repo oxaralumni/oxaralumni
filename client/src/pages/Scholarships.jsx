@@ -7,7 +7,7 @@ export default function Scholarships() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    supabase.from('scholarships')
+    supabase.from('Scholarships')
       .select('*')
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
@@ -21,7 +21,7 @@ export default function Scholarships() {
   return (
     <div className="max-w-4xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
       <div className="text-center mb-12">
-        <h1 className="font-heading font-extrabold text-4xl text-primary tracking-tight mb-2">Scholarships</h1>
+        <h1 className="font-heading font-extrabold text-4xl text-primary tracking-tight mb-2">Give Back To The Community</h1>
         <p className="font-body text-gray-500 max-w-xl mx-auto">
           Financial support, awards, and opportunities sponsored by the OXAR Alumni Association.
         </p>
@@ -34,9 +34,9 @@ export default function Scholarships() {
       ) : scholarships.length === 0 ? (
         <div className="bg-[#f9f9fd] border border-[#E0E0E0] rounded-lg p-8 text-center max-w-lg mx-auto">
           <Award className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="font-heading font-bold text-lg text-primary mb-2">No Scholarships Available</h3>
+          <h3 className="font-heading font-bold text-lg text-primary mb-2">To Be Announced</h3>
           <p className="font-body text-sm text-gray-500">
-            No scholarships available at this moment. Please check back later or contact the council for upcoming sponsorships.
+            Please check back later or contact the council for upcoming sponsorships
           </p>
         </div>
       ) : (
